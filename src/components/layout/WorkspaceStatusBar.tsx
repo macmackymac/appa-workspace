@@ -1,6 +1,6 @@
 export default function WorkspaceStatusBar() {
   return (
-    <footer className="border-t px-6 py-2 text-sm">
+    <footer className="flex h-10 items-center border-t bg-gray-100 px-6 text-sm text-gray-600">
       Ready | Local Development
     </footer>
   );
