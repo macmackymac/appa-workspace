@@ -1,7 +1,13 @@
+import WorkspaceHeader from "./WorkspaceHeader";
+
 export default function WorkspaceShell() {
   return (
-    <main>
-      <h1>APPA Workspace</h1>
-    </main>
+    <>
+      <WorkspaceHeader />
+
+      <main>
+        Workspace Content
+      </main>
+    </>
   );
 }
