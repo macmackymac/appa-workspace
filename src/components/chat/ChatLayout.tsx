@@ -1,7 +1,18 @@
 import ChatMessages from "./ChatMessages";
 import ChatInput from "./ChatInput";
+import type { ChatMessage } from "../../types/chat";
 
-export default function ChatLayout() {
+type ChatLayoutProps = {
+  messages: ChatMessage[];
+  setMessages: React.Dispatch<
+    React.SetStateAction<ChatMessage[]>
+  >;
+};
+
+export default function ChatLayout({
+  messages,
+  setMessages,
+}: ChatLayoutProps) {
   return (
     <div className="flex h-full flex-1 flex-col">
       <header className="border-b px-6 py-4">
@@ -10,9 +21,14 @@ export default function ChatLayout() {
         </h2>
       </header>
 
-      <ChatMessages />
+      <ChatMessages
+        messages={messages}
+        />
 
-      <ChatInput />
+      <ChatInput
+        messages={messages}
+        setMessages={setMessages}
+        />
     </div>
   );
 }
