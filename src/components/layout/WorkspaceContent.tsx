@@ -1,14 +1,8 @@
 import ChatLayout from "../chat/ChatLayout";
 import type { NavigationView } from "../../types/navigation";
-import type { ChatMessage } from "../../types/chat";
 
 type WorkspaceContentProps = {
   activeView: NavigationView;
-
-  messages: ChatMessage[];
-  setMessages: React.Dispatch<
-    React.SetStateAction<ChatMessage[]>
-  >;
 };
 
 const pageContent: Record<
@@ -38,16 +32,11 @@ const pageContent: Record<
 
 export default function WorkspaceContent({
   activeView,
-  messages,
-  setMessages,
 }: WorkspaceContentProps) {
   if (activeView === "chat") {
   return (
     <section className="flex flex-1">
-      <ChatLayout
-        messages={messages}
-        setMessages={setMessages}
-      />
+      <ChatLayout />
     </section>
   );
 }
