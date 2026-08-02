@@ -14,9 +14,11 @@ export default function ChatLayout() {
         </h2>
       </header>
 
-      <ChatMessages />
+      <ChatMessages messages={messages} />
 
-      <ChatInput />
+      <ChatInput
+        setMessages={setMessages}
+      />
     </div>
   );
 }

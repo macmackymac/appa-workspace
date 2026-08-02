@@ -1,7 +1,33 @@
 import { useState } from "react";
+import type { ChatMessage } from "../../types/chat";
 
-export default function ChatInput() {
+type ChatInputProps = {
+  setMessages: React.Dispatch<
+    React.SetStateAction<ChatMessage[]>
+  >;
+};
+
+export default function ChatInput({
+  setMessages,
+}: ChatInputProps) {
   const [message, setMessage] = useState("");
+
+  const handleSend = () => {
+    const text = message.trim();
+
+    if (!text) return;
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: Date.now(),
+        role: "user",
+        content: text,
+      },
+    ]);
+
+    setMessage("");
+  };
 
   return (
     <div className="border-t p-4">
@@ -11,17 +37,18 @@ export default function ChatInput() {
           placeholder="Message APPA..."
           value={message}
           onChange={(e) => setMessage(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              handleSend();
+            }
+          }}
         />
 
         <button
-        className="rounded border px-4 py-2"
-        onClick={() => {
-            if (!message.trim()) return;
-
-            alert(`Message: ${message}`);
-        }}
+          className="rounded border px-4 py-2"
+          onClick={handleSend}
         >
-        Send
+          Send
         </button>
       </div>
     </div>
