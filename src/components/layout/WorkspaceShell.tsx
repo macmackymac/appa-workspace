@@ -18,8 +18,6 @@ export default function WorkspaceShell({
       <WorkspaceMain
         activeView={activeView}
         onNavigate={onNavigate}
-        messages={messages}
-        setMessages={setMessages}
       />
       <WorkspaceStatusBar />
     </div>
