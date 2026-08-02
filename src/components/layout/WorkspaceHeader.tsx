@@ -1,7 +1,7 @@
 export default function WorkspaceHeader() {
   return (
-    <header>
-      <h2>APPA Workspace</h2>
+    <header className="border-b p-4">
+      <h2 className="text-xl font-bold">APPA Workspace</h2>
     </header>
   );
 }

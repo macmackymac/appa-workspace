@@ -3,7 +3,7 @@ import WorkspaceContent from "./WorkspaceContent";
 
 export default function WorkspaceMain() {
   return (
-    <main>
+    <main className="flex flex-1">
       <WorkspaceNavigation />
       <WorkspaceContent />
     </main>
