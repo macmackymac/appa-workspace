@@ -14,9 +14,14 @@ export default function ChatInput() {
         />
 
         <button
-          className="rounded border px-4 py-2"
+        className="rounded border px-4 py-2"
+        onClick={() => {
+            if (!message.trim()) return;
+
+            alert(`Message: ${message}`);
+        }}
         >
-          Send
+        Send
         </button>
       </div>
     </div>
