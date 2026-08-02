@@ -1,3 +1,4 @@
+import ChatLayout from "../chat/ChatLayout";
 import type { NavigationView } from "../../types/navigation";
 
 type WorkspaceContentProps = {
@@ -5,16 +6,12 @@ type WorkspaceContentProps = {
 };
 
 const pageContent: Record<
-  NavigationView,
+  Exclude<NavigationView, "chat">,
   {
     title: string;
     subtitle: string;
   }
 > = {
-  chat: {
-    title: "Welcome to APPA",
-    subtitle: "Start a conversation with your AI assistant.",
-  },
   personas: {
     title: "Personas",
     subtitle: "Choose the persona you want APPA to use.",
@@ -36,6 +33,10 @@ const pageContent: Record<
 export default function WorkspaceContent({
   activeView,
 }: WorkspaceContentProps) {
+  if (activeView === "chat") {
+    return <ChatLayout />;
+  }
+
   const content = pageContent[activeView];
 
   return (
