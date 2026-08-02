@@ -1,13 +1,52 @@
-export default function WorkspaceContent() {
+import type { NavigationView } from "../../types/navigation";
+
+type WorkspaceContentProps = {
+  activeView: NavigationView;
+};
+
+const pageContent: Record<
+  NavigationView,
+  {
+    title: string;
+    subtitle: string;
+  }
+> = {
+  chat: {
+    title: "Welcome to APPA",
+    subtitle: "Start a conversation with your AI assistant.",
+  },
+  personas: {
+    title: "Personas",
+    subtitle: "Choose the persona you want APPA to use.",
+  },
+  google: {
+    title: "Google Services",
+    subtitle: "Connect Gmail, Drive, Calendar and more.",
+  },
+  tools: {
+    title: "Tools",
+    subtitle: "Manage the tools available to APPA.",
+  },
+  settings: {
+    title: "Settings",
+    subtitle: "Configure your APPA Workspace.",
+  },
+};
+
+export default function WorkspaceContent({
+  activeView,
+}: WorkspaceContentProps) {
+  const content = pageContent[activeView];
+
   return (
     <section className="flex flex-1 items-center justify-center">
       <div className="text-center">
         <h2 className="mb-4 text-4xl font-bold">
-          Welcome to APPA
+          {content.title}
         </h2>
 
         <p className="text-lg text-gray-500">
-          Your AI Productivity Workspace
+          {content.subtitle}
         </p>
       </div>
     </section>
