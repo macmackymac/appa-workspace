@@ -34,8 +34,12 @@ export default function WorkspaceContent({
   activeView,
 }: WorkspaceContentProps) {
   if (activeView === "chat") {
-    return <ChatLayout />;
-  }
+  return (
+    <section className="flex flex-1">
+      <ChatLayout />
+    </section>
+  );
+}
 
   const content = pageContent[activeView];
 
