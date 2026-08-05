@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { ChatMessage } from "../../types/chat";
 
 type ChatInputProps = {
   onSend: (message: string) => void;

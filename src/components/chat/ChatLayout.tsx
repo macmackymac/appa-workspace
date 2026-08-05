@@ -6,6 +6,28 @@ import { getMockResponse } from "../../services/mockChatService";
 
 export default function ChatLayout() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const handleSend = async (text: string) => {
+  // Add the user's message
+  const userMessage: ChatMessage = {
+    id: Date.now(),
+    role: "user",
+    content: text,
+  };
+
+  setMessages((prev) => [...prev, userMessage]);
+
+  // Ask the mock service for a response
+  const response = await getMockResponse(text);
+
+  // Add APPA's reply
+  const assistantMessage: ChatMessage = {
+    id: Date.now() + 1,
+    role: "assistant",
+    content: response,
+  };
+
+  setMessages((prev) => [...prev, assistantMessage]);
+};
 
   return (
     <div className="flex h-full flex-1 flex-col">
@@ -18,7 +40,7 @@ export default function ChatLayout() {
       <ChatMessages messages={messages} />
 
       <ChatInput
-        setMessages={setMessages}
+        onSend={handleSend}
       />
     </div>
   );
