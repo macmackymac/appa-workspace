@@ -35,7 +35,11 @@ export default function ChatMessages({
         {messages.map((message) => (
           <div
             key={message.id}
-            className="rounded-lg border p-3"
+            className={`rounded-lg p-3 max-w-[75%] ${
+              message.role === "user"
+                ? "ml-auto bg-blue-600 text-white"
+                : "mr-auto border bg-gray-100"
+            }`}
           >
             <strong>
               {message.role === "user"
@@ -58,7 +62,7 @@ export default function ChatMessages({
           </div>
         )}
       </div>
-      
+
       <div ref={bottomRef} />
     </div>
   );
