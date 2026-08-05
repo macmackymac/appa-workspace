@@ -11,10 +11,18 @@ export type ChatResponse = {
 export async function sendMessage(
   message: string
 ): Promise<string> {
-  // Temporary implementation.
-  // EO-007D will replace this with the real backend endpoint.
-
-  return Promise.resolve(
-    `APPA received: ${message}`
+  const response = await apiRequest<ChatResponse>(
+    "/chat",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        message,
+      }),
+    }
   );
+
+  return response.response;
 }
