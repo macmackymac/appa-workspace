@@ -2,10 +2,12 @@ import type { ChatMessage } from "../../types/chat";
 
 type ChatMessagesProps = {
   messages: ChatMessage[];
+  isThinking: boolean;
 };
 
 export default function ChatMessages({
   messages,
+  isThinking,
 }: ChatMessagesProps) {
   if (messages.length === 0) {
     return (
@@ -36,6 +38,15 @@ export default function ChatMessages({
             </p>
           </div>
         ))}
+        {isThinking && (
+          <div className="rounded-lg border p-3 bg-gray-50">
+            <strong>🤖 APPA</strong>
+
+            <p className="mt-1 italic text-gray-500">
+              Thinking...
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

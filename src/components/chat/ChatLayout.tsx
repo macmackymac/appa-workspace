@@ -40,7 +40,10 @@ export default function ChatLayout() {
         </h2>
       </header>
 
-      <ChatMessages messages={messages} />
+      <ChatMessages
+        messages={messages}
+        isThinking={isThinking}
+      />
 
       <ChatInput
         onSend={handleSend}
