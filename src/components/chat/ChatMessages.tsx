@@ -41,22 +41,24 @@ export default function ChatMessages({
                 : "mr-auto border bg-gray-100"
             }`}
           >
-            <strong>
+            <div className="mb-2 text-sm font-semibold">
               {message.role === "user"
-                ? "You"
-                : "APPA"}
-            </strong>
+                ? "🙂 You"
+                : "🤖 APPA"}
+            </div>
 
-            <p className="mt-1">
+            <p className="whitespace-pre-wrap break-words">
               {message.content}
             </p>
           </div>
         ))}
         {isThinking && (
-          <div className="rounded-lg border p-3 bg-gray-50">
-            <strong>🤖 APPA</strong>
+          <div className="mr-auto max-w-[75%] rounded-lg border bg-gray-100 p-3">
+            <div className="mb-2 text-sm font-semibold">
+              🤖 APPA
+            </div>
 
-            <p className="mt-1 italic text-gray-500">
+            <p className="italic text-gray-500">
               Thinking...
             </p>
           </div>
