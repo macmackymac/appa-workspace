@@ -2,7 +2,7 @@ import { useState } from "react";
 import ChatMessages from "./ChatMessages";
 import ChatInput from "./ChatInput";
 import type { ChatMessage } from "../../types/chat";
-import { getMockResponse } from "../../services/mockChatService";
+import { sendMessage } from "../../services/chatService";
 
 export default function ChatLayout() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -19,7 +19,7 @@ export default function ChatLayout() {
   setIsThinking(true);
 
   // Ask the mock service for a response
-  const response = await getMockResponse(text);
+  const response = await sendMessage(text);
 
   // Add APPA's reply
   const assistantMessage: ChatMessage = {
