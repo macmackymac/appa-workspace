@@ -2,6 +2,7 @@ import { useState } from "react";
 import ChatMessages from "./ChatMessages";
 import ChatInput from "./ChatInput";
 import type { ChatMessage } from "../../types/chat";
+import { getMockResponse } from "../../services/mockChatService";
 
 export default function ChatLayout() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
