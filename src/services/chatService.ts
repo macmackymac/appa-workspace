@@ -11,18 +11,25 @@ export type ChatResponse = {
 export async function sendMessage(
   message: string
 ): Promise<string> {
-  const response = await apiRequest<ChatResponse>(
-    "/chat",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        message,
-      }),
-    }
-  );
+  try {
+    const response = await apiRequest<ChatResponse>(
+      "/chat",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message,
+        }),
+      }
+    );
 
-  return response.response;
+    return response.response;
+
+  } catch (error) {
+    console.error(error);
+
+    return `Backend not available.\n\nYou said: "${message}"`;
+  }
 }
