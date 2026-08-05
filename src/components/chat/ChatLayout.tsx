@@ -47,6 +47,7 @@ export default function ChatLayout() {
 
       <ChatInput
         onSend={handleSend}
+        disabled={isThinking}
       />
     </div>
   );
