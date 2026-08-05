@@ -13,6 +13,12 @@ export default function ChatMessages({
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
+  useEffect(() => {
+  bottomRef.current?.scrollIntoView({
+    behavior: "smooth",
+  });
+}, [messages, isThinking]);
+
   if (messages.length === 0) {
     return (
       <div className="flex flex-1 items-center justify-center">
