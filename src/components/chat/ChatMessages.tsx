@@ -58,6 +58,8 @@ export default function ChatMessages({
           </div>
         )}
       </div>
+      
+      <div ref={bottomRef} />
     </div>
   );
 }
