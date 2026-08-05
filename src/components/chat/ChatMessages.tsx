@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { ChatMessage } from "../../types/chat";
 
 type ChatMessagesProps = {
@@ -9,6 +10,9 @@ export default function ChatMessages({
   messages,
   isThinking,
 }: ChatMessagesProps) {
+
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
   if (messages.length === 0) {
     return (
       <div className="flex flex-1 items-center justify-center">
