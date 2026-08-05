@@ -6,6 +6,7 @@ import { getMockResponse } from "../../services/mockChatService";
 
 export default function ChatLayout() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [isThinking, setIsThinking] = useState(false);
   const handleSend = async (text: string) => {
   // Add the user's message
   const userMessage: ChatMessage = {
@@ -15,6 +16,7 @@ export default function ChatLayout() {
   };
 
   setMessages((prev) => [...prev, userMessage]);
+  setIsThinking(true);
 
   // Ask the mock service for a response
   const response = await getMockResponse(text);
@@ -27,6 +29,7 @@ export default function ChatLayout() {
   };
 
   setMessages((prev) => [...prev, assistantMessage]);
+  setIsThinking(false);
 };
 
   return (
