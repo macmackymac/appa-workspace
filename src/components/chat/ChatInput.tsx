@@ -2,13 +2,11 @@ import { useState } from "react";
 import type { ChatMessage } from "../../types/chat";
 
 type ChatInputProps = {
-  setMessages: React.Dispatch<
-    React.SetStateAction<ChatMessage[]>
-  >;
+  onSend: (message: string) => void;
 };
 
 export default function ChatInput({
-  setMessages,
+  onSend,
 }: ChatInputProps) {
   const [message, setMessage] = useState("");
 
@@ -17,14 +15,7 @@ export default function ChatInput({
 
     if (!text) return;
 
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        role: "user",
-        content: text,
-      },
-    ]);
+    onSend(text);
 
     setMessage("");
   };
