@@ -1,15 +1,14 @@
-import { useState } from "react";
-import WorkspaceShell from "./components/layout/WorkspaceShell";
-import type { NavigationView } from "./types/navigation";
+import { useEffect } from "react";
+import { Chat } from "./app/Chat.tsx";
+import { Opening } from "./app/Opening.tsx";
+import { SignIn } from "./app/SignIn.tsx";
+import { app, useApp } from "./app/store.ts";
 
 export default function App() {
-  const [activeView, setActiveView] =
-    useState<NavigationView>("chat");
+  const state = useApp();
+  useEffect(() => void app.open(), []);
 
-  return (
-    <WorkspaceShell
-      activeView={activeView}
-      onNavigate={setActiveView}
-    />
-  );
+  if (state.phase.name === "signed_in") return <Chat state={state} />;
+  if (state.phase.name === "signed_out") return <SignIn state={state} />;
+  return <Opening phase={state.phase} />;
 }

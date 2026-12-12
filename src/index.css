@@ -1,1 +1,544 @@
 @import "tailwindcss";
+
+/* Fair Wind. The colours and shapes come from the approved mock-ups. */
+:root {
+  color-scheme: light dark;
+  --background: #dcebe6;
+  --surface: #ffffff;
+  --text: #16302e;
+  --quiet: #46605c;
+  --accent: #0b5f63;
+  --on-accent: #ffffff;
+  --success: #1f6b3a;
+  --warning: #7a4a00;
+  --error: #a8231c;
+  --line: #bfd3cd;
+  --edge: #66827c;
+  /* Saffron is only ever a fill, always with ink on it. */
+  --saffron: #f4a92f;
+  --ink: #16302e;
+  --button-edge: var(--ink);
+  --heading: "Zen Maru Gothic", "Zen Kaku Gothic New", "Hiragino Maru Gothic ProN", "Yu Gothic UI",
+    "Segoe UI", sans-serif;
+  --reading: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic UI", "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0f2726;
+    --surface: #183634;
+    --text: #eef6f2;
+    --quiet: #a9c0ba;
+    --accent: #8adbd6;
+    --on-accent: #16302e;
+    --success: #86d98f;
+    --warning: #ffe58a;
+    --error: #ffa79c;
+    --line: #2e4f4c;
+    --edge: #78978f;
+    --button-edge: var(--saffron);
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font: 16px/1.6 var(--reading);
+    background: var(--background);
+    color: var(--text);
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--heading);
+    font-weight: 700;
+  }
+  b,
+  strong {
+    font-weight: 700;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  ::placeholder {
+    color: var(--quiet);
+    opacity: 1;
+  }
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  svg {
+    flex: none;
+  }
+}
+
+@layer components {
+  .small {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .quiet {
+    color: var(--quiet);
+  }
+  .centred {
+    text-align: center;
+  }
+  .stack {
+    display: grid;
+    gap: 16px;
+  }
+
+  /* Signs */
+  .sign {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .sign-dim {
+    stroke: var(--quiet);
+  }
+  .sign-key {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding-top: 14px;
+    border-top: 1px solid var(--edge);
+    text-align: center;
+    font-size: 14px;
+  }
+  .sign-key li {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 700 24px/1.2 var(--heading);
+    letter-spacing: 0.04em;
+  }
+
+  /* Buttons and fields */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 8px 18px;
+    border: 2px solid var(--button-edge);
+    border-radius: 14px;
+    background: var(--saffron);
+    color: var(--ink);
+    font: 700 16px/1.3 var(--heading);
+  }
+  .btn-outline {
+    border-color: var(--accent);
+    background: transparent;
+    color: var(--accent);
+  }
+  .btn:disabled {
+    border-color: var(--edge);
+    background: transparent;
+    color: var(--quiet);
+  }
+  .btn-wide {
+    width: 100%;
+  }
+  .plain {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    line-height: 1.3;
+  }
+  label {
+    display: block;
+  }
+  form label {
+    margin-bottom: 6px;
+    font-weight: 700;
+    font-size: 15px;
+  }
+  /* At least 16 px, or an iPhone zooms in. */
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 12px;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.5;
+    resize: none;
+  }
+  .field[aria-invalid="true"] {
+    border: 2px solid var(--error);
+  }
+  .field-problem {
+    margin-top: 6px;
+    color: var(--error);
+    font-size: 14px;
+  }
+
+  /* Messages */
+  .note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+    background: var(--surface);
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .note > div {
+    min-width: 0;
+  }
+  .note > svg {
+    margin-top: 1px;
+  }
+  .note .btn {
+    margin: 10px 0 4px;
+  }
+  .note-ok {
+    border-color: var(--success);
+  }
+  .note-ok > svg {
+    color: var(--success);
+  }
+  .note-warning {
+    border-color: var(--warning);
+  }
+  .note-warning > svg {
+    color: var(--warning);
+  }
+  .note-error {
+    border-color: var(--error);
+  }
+  .note-error > svg {
+    color: var(--error);
+  }
+  .reference {
+    display: block;
+    color: var(--quiet);
+    font-size: 13px;
+  }
+
+  /* The saffron bar */
+  .bar {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 64px;
+    padding: 4px 8px 9px 6px;
+    border-bottom: 2px solid var(--ink);
+    background: var(--saffron);
+    color: var(--ink);
+    font-family: var(--heading);
+  }
+  .bar::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 4px;
+    border-bottom: 2px dashed var(--ink);
+  }
+  .bar :focus-visible {
+    outline-color: var(--ink);
+    outline-offset: -2px;
+  }
+  .bar-title,
+  .bar-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    line-height: 1.3;
+    text-align: left;
+  }
+  .bar-title {
+    font-weight: 700;
+  }
+  .bar-button {
+    flex: none;
+  }
+  .bar-button.bar-title {
+    flex: 0 1 auto;
+  }
+
+  /* Sign-in and opening */
+  .middle {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 22px;
+    width: 100%;
+    max-width: 420px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: 24px;
+  }
+  .middle form {
+    display: grid;
+    gap: 22px;
+  }
+
+  /* The chat: one column on the phone, three on the laptop */
+  .page {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .centre {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .conversation {
+    flex: 1;
+    min-height: 0;
+    padding: 18px 16px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 720px;
+    min-height: 100%;
+    margin: 0 auto;
+  }
+  .welcome {
+    display: grid;
+    gap: 14px;
+    margin: auto 0;
+  }
+  .welcome-question {
+    font: 700 20px/1.5 var(--heading);
+  }
+  .composer {
+    flex: none;
+    padding: 12px 14px 16px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .composer > div {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .composer .field {
+    flex: 1;
+    min-width: 0;
+    max-height: min(40dvh, 240px);
+    overflow-y: auto;
+  }
+
+  .rail-label {
+    margin-bottom: 6px;
+    color: var(--quiet);
+    font: 400 14px/1.5 var(--reading);
+  }
+  .rail-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  .rail-status.connected {
+    color: var(--success);
+    font-weight: 700;
+  }
+  .rail-end {
+    margin-top: auto;
+  }
+  .pick {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 12px;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: left;
+  }
+  @media (min-width: 1024px) {
+    .page {
+      display: grid;
+      grid-template: minmax(0, 1fr) / 240px minmax(0, 1fr) 310px;
+    }
+    .rail,
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow-y: auto;
+      background: var(--surface);
+    }
+    .rail {
+      gap: 18px;
+      padding: 20px 14px;
+      border-right: 1px solid var(--line);
+    }
+    .panel {
+      gap: 16px;
+      padding: 22px 18px;
+      border-left: 1px solid var(--line);
+    }
+    .panel h2 {
+      font-size: 15px;
+    }
+    .panel .sign-key {
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .conversation {
+      padding: 26px 34px;
+    }
+    .welcome-question {
+      font-size: 24px;
+    }
+    .composer {
+      padding: 16px 34px 20px;
+    }
+  }
+
+  /* Dialogs: the whole page on the phone, a box on the laptop */
+  .dialog {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+  }
+  .dialog::backdrop {
+    background: rgb(5 12 18 / 0.6);
+  }
+  .dialog-box {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .dialog-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+    padding: 18px 16px;
+    overflow-y: auto;
+  }
+  .dialog-end {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: auto;
+  }
+  .dialog h3 {
+    font-size: 15px;
+  }
+  @media (min-width: 1024px) {
+    .dialog {
+      width: 600px;
+      height: fit-content;
+      max-height: min(700px, calc(100dvh - 40px));
+      margin: auto;
+      border: 1px solid var(--edge);
+      border-radius: 12px;
+    }
+    .dialog-box {
+      max-height: inherit;
+    }
+    .dialog-body {
+      padding: 22px 26px;
+    }
+  }
+
+  .personas legend {
+    padding: 0 4px 8px;
+    color: var(--quiet);
+    font-size: 14px;
+  }
+  .personas label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 4px;
+    border-bottom: 1px solid var(--line);
+    line-height: 1.35;
+    cursor: pointer;
+  }
+  .personas label:has(:checked) {
+    font-weight: 700;
+  }
+  .personas label:has(:focus-visible) {
+    outline: 3px solid var(--accent);
+    outline-offset: -3px;
+    border-radius: 8px;
+  }
+  .personas input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .radio {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border: 2px solid var(--edge);
+    border-radius: 50%;
+    color: transparent;
+  }
+  :checked + .radio {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
