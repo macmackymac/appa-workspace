@@ -7,3 +7,29 @@ export type Options = {
   features: { google: boolean; save_to_vault: boolean };
 };
 export type Session = { signed_in: boolean; google_connected: boolean };
+
+export type Source = { title: string; url: string; read?: boolean };
+export type Answer = {
+  /** Markdown. Only ever shown through SafeMarkdown. */
+  text: string;
+  sources: Source[];
+  provider: string;
+  model: string;
+  used_google: boolean;
+  incomplete: boolean;
+};
+export type HistoryItem =
+  | { role: "user"; content: string }
+  | { role: "assistant"; content: string; sources: Source[] };
+export type ChatRequest = {
+  message: string;
+  history: HistoryItem[];
+  persona?: string;
+  timezone?: string;
+};
+
+/** What can happen before the answer or the error. */
+export type Progress =
+  | { event: "status"; text: string }
+  | { event: "tool"; id: string; name: string; state: "running" | "done" | "failed"; label: string }
+  | { event: "switch"; from: string; to: string };

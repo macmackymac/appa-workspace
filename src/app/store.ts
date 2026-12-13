@@ -1,8 +1,19 @@
 // Everything the website knows, in one place. Components read it with useApp().
 import { useSyncExternalStore } from "react";
 import * as api from "../api/client.ts";
+import { ask, type Outcome } from "../api/chat.ts";
 import type { Failure } from "../api/errors.ts";
-import type { Options } from "../api/types.ts";
+import type { Options, Progress } from "../api/types.ts";
+import { forget, keepChat, keepDraft, kept } from "./keep.ts";
+import {
+  addProgress,
+  buildRequest,
+  count,
+  MAX_MESSAGE,
+  runningWords,
+  stepWords,
+  type Turn,
+} from "./turns.ts";
 
 export type Phase =
   | { name: "loading" }
@@ -22,6 +33,12 @@ export type State = {
   persona: string | null;
   /** The question being typed. */
   question: string;
+  /** The open chat, oldest question first. Only the last one can be running. */
+  turns: Turn[];
+  /** The last thing that happened, for screen readers. */
+  announcement: string;
+  /** The browser can't keep the chat, so it won't survive a reload. Said once. */
+  notKept: "no" | "say" | "said";
 };
 
 const empty = (): State => ({
@@ -32,15 +49,24 @@ const empty = (): State => ({
   optionsFailure: null,
   persona: null,
   question: "",
+  turns: [],
+  announcement: "",
+  notKept: "no",
 });
 
 export class AppStore {
-  private state = empty();
+  private state: State = { ...empty(), ...kept() };
   private readonly listeners = new Set<() => void>();
   /** Tells the website's other open tabs that Macky logged out. Nothing is kept. */
   private readonly tabs = new BroadcastChannel("appa");
+  /** Cuts the connection of the running question. */
+  private running: AbortController | null = null;
+  /** The page is closing or reloading. */
+  private leaving = false;
 
   constructor() {
+    window.addEventListener("pagehide", () => (this.leaving = true));
+    window.addEventListener("pageshow", () => (this.leaving = false));
     this.tabs.onmessage = ({ data }) => {
       if (data === "logged-out") this.clear({ name: "signed_out" });
     };
@@ -53,13 +79,34 @@ export class AppStore {
   readonly get = () => this.state;
 
   private update(changes: Partial<State>) {
-    this.state = { ...this.state, ...changes };
+    const before = this.state;
+    this.state = { ...before, ...changes };
+    this.keep(before);
     for (const listener of this.listeners) listener();
+  }
+
+  /** Writes down what changed, so a reload can bring it back. */
+  private keep(before: State) {
+    // Leaving cuts the running question. That isn't a lost connection, so it isn't written down.
+    if (this.leaving) return;
+    const { turns, question, persona } = this.state;
+    let worked = true;
+    if (turns !== before.turns) worked = keepChat(turns);
+    if (question !== before.question || persona !== before.persona)
+      worked = keepDraft({ question, persona }) && worked;
+    if (!worked && this.state.notKept === "no") this.state = { ...this.state, notKept: "say" };
+  }
+
+  notKeptSeen() {
+    this.update({ notKept: "said" });
   }
 
   /** Forgets everything in this tab. */
   private clear(phase: Phase) {
+    this.running?.abort();
+    this.running = null;
     this.update({ ...empty(), phase });
+    forget();
   }
 
   // Signing in and out
@@ -127,9 +174,117 @@ export class AppStore {
   typeQuestion(question: string) {
     this.update({ question });
   }
+
+  /** Sends what was typed. Returns false if it can't be sent. */
+  send(): boolean {
+    const { question } = this.state;
+    if (!canSend(this.state)) return false;
+    this.update({ question: "" });
+    void this.ask(question);
+    return true;
+  }
+
+  /** Sends an earlier question once more. What was typed since stays. */
+  askAgain(turn: Turn) {
+    if (!isRunning(this.state)) void this.ask(turn.question);
+  }
+
+  stop() {
+    const turn = this.state.turns.at(-1);
+    if (turn?.status !== "running") return;
+    this.running?.abort();
+    this.running = null;
+    this.finish(turn.id, { status: "stopped" }, "You stopped this question");
+    void this.checkGoogle();
+  }
+
+  newChat() {
+    const wasRunning = this.running !== null;
+    this.running?.abort();
+    this.running = null;
+    this.update({ turns: [], announcement: "" });
+    if (wasRunning) void this.checkGoogle();
+  }
+
+  private async ask(question: string) {
+    const { turns } = this.state;
+    const request = buildRequest(
+      turns,
+      question,
+      currentPersona(this.state)?.id,
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+    );
+    const id = crypto.randomUUID();
+    const connection = new AbortController();
+    this.running = connection;
+    this.update({
+      turns: [...turns, { id, question, status: "running", startedAt: Date.now(), steps: [] }],
+      announcement: "Question sent",
+    });
+
+    // After Stop, New chat or logging out, whatever still arrives is dropped.
+    const outcome = await ask(request, connection.signal, (progress) => {
+      if (!connection.signal.aborted) this.progress(id, progress);
+    });
+    // A reload cuts the connection too, and not every browser says so first. Wait a moment:
+    // if the page is going away, the question stays "running" and comes back as interrupted.
+    if (!outcome.ok && ["connection_lost", "no_connection"].includes(outcome.failure.code))
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    if (connection.signal.aborted) return;
+    this.running = null;
+    this.ended(id, outcome);
+  }
+
+  private progress(id: string, progress: Progress) {
+    const turn = this.state.turns.find((item) => item.id === id);
+    if (!turn) return;
+    const next = addProgress(turn, progress);
+    this.change(id, next, announce(next, progress));
+  }
+
+  private ended(id: string, outcome: Outcome) {
+    if (outcome.ok) this.finish(id, { status: "answered", answer: outcome.answer }, "Answer ready");
+    // The message itself is read out when it appears.
+    else this.finish(id, { status: "failed", failure: outcome.failure }, "");
+    if (!outcome.ok && outcome.failure.code === "not_signed_in") this.sessionEnded(outcome.failure);
+    else void this.checkGoogle();
+  }
+
+  private finish(id: string, changes: Partial<Turn>, announcement: string) {
+    this.change(id, { ...changes, endedAt: Date.now() }, announcement);
+  }
+
+  private change(id: string, changes: Partial<Turn>, announcement: string) {
+    const turns = this.state.turns.map((turn) => (turn.id === id ? { ...turn, ...changes } : turn));
+    this.update({ turns, announcement });
+  }
+
+  /** The backend may have ended the Google connection while it worked. */
+  private async checkGoogle() {
+    const reply = await api.getSession();
+    if (reply.ok && reply.data.signed_in && this.state.phase.name === "signed_in")
+      this.update({ googleConnected: reply.data.google_connected });
+  }
 }
 
 export const app = new AppStore();
+export const isRunning = ({ turns }: State) => turns.at(-1)?.status === "running";
+export const canSend = (state: State) =>
+  !isRunning(state) && state.question.trim() !== "" && count(state.question) <= MAX_MESSAGE;
+
+/** A step in one line, for screen readers. */
+function announce(turn: Turn, progress: Progress): string {
+  if (progress.event === "status") return progress.text;
+  const step =
+    progress.event === "tool"
+      ? turn.steps.find(({ id }) => id === `tool ${progress.id}`)
+      : turn.steps.at(-1);
+  if (!step) return "";
+  if (step.state === "running") return runningWords(step);
+  const { title, detail } = stepWords(step, false);
+  return `${title}: ${detail}`;
+}
+
 export const useApp = () => useSyncExternalStore(app.subscribe, app.get);
 
 /** The persona in use: the picked one, or the default. */

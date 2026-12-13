@@ -131,6 +131,7 @@ function redirect(res: ServerResponse, to: string) {
 async function play(res: ServerResponse, script: Script, speed: number) {
   const started = Date.now();
   let open = true;
+  let insideEvent = false;
   res.on("close", () => (open = false));
   res.writeHead(200, { "Content-Type": "text/event-stream", "X-Accel-Buffering": "no" });
   res.flushHeaders();
@@ -138,7 +139,7 @@ async function play(res: ServerResponse, script: Script, speed: number) {
   const keepAlive =
     script.keepAlive === false
       ? undefined
-      : setInterval(() => open && res.write(": keep-alive\n\n"), 10_000 / speed);
+      : setInterval(() => open && !insideEvent && res.write(": keep-alive\n\n"), 10_000 / speed);
   res.on("close", () => clearInterval(keepAlive));
 
   const held: Uint8Array[] = [];
@@ -156,12 +157,14 @@ async function play(res: ServerResponse, script: Script, speed: number) {
         ? Buffer.from(beat.raw as string)
         : Buffer.from(`event: ${beat.event}\ndata: ${JSON.stringify(beat.data)}\n\n`);
     if (script.delivery === "together") held.push(bytes);
-    else if (script.delivery === "pieces")
+    else if (script.delivery === "pieces") {
+      insideEvent = true;
       for (const byte of bytes) {
         res.write(Uint8Array.of(byte));
         await new Promise(setImmediate);
       }
-    else res.write(bytes);
+      insideEvent = false;
+    } else res.write(bytes);
   }
   if (held.length) res.write(Buffer.concat(held));
   // A silent connection stays open until the browser gives up.

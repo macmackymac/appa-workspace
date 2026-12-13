@@ -19,16 +19,19 @@ export const SENTENCES = {
 export const NO_CONNECTION = "The chatbot can't be reached. Check your connection.";
 export const BAD_REPLY = "The chatbot sent an answer this website can't read. Try again.";
 
+export const CONNECTION_LOST = "The connection was lost before the answer arrived.";
+
 export type ErrorCode = keyof typeof SENTENCES;
 export type Failure = {
   /** A code from the contract, or one of our own for problems outside it. */
-  code: ErrorCode | "no_connection" | "bad_reply";
+  code: ErrorCode | "no_connection" | "connection_lost" | "bad_reply";
   /** Plain text. Show it as text, never as HTML or Markdown. */
   message: string;
   requestId?: string;
 };
 
 export const noConnection: Failure = { code: "no_connection", message: NO_CONNECTION };
+export const connectionLost: Failure = { code: "connection_lost", message: CONNECTION_LOST };
 export const badReply: Failure = { code: "bad_reply", message: BAD_REPLY };
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
