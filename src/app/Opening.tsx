@@ -2,7 +2,7 @@ import { Logo } from "../ui/Logo.tsx";
 import { Note, Reference } from "../ui/Note.tsx";
 import { app, type Phase } from "./store.ts";
 
-/** Before the website knows whether Macky is signed in. */
+/** Before the website knows whether the user is signed in. */
 export function Opening({ phase }: { phase: Phase }) {
   return (
     <main className="middle">

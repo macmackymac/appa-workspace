@@ -34,7 +34,7 @@ export type State = {
   googleFailure: Failure | null;
   options: Options | null;
   optionsFailure: Failure | null;
-  /** The persona Macky picked. Null means the default. */
+  /** The persona the user picked. Null means the default. */
   persona: string | null;
   /** The question being typed. */
   question: string;
@@ -78,7 +78,7 @@ function googleResult(): State["googleResult"] {
 export class AppStore {
   private state: State = { ...empty(), ...kept(), googleResult: googleResult() };
   private readonly listeners = new Set<() => void>();
-  /** Tells the website's other open tabs that Macky logged out. Nothing is kept. */
+  /** Tells the website's other open tabs that the user logged out. Nothing is kept. */
   private readonly tabs = new BroadcastChannel("appa");
   /** Cuts the connection of the running question. */
   private running: AbortController | null = null;
@@ -177,7 +177,7 @@ export class AppStore {
       this.update({ phase: { name: "signed_out", failure: reply.failure, stillSignedIn: true } });
   }
 
-  /** The backend says the session has ended. What Macky typed stays in the tab. */
+  /** The backend says the session has ended. What the user typed stays in the tab. */
   private sessionEnded(failure: Failure) {
     this.update({ phase: { name: "signed_out", failure } });
   }

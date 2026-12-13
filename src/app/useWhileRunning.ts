@@ -31,7 +31,7 @@ export function useScreenAwake(running: boolean) {
 const atEnd = (page: HTMLElement) =>
   page.scrollHeight - page.scrollTop - page.clientHeight < 48;
 
-/** Follows the chat as it grows, but never moves the page once Macky has scrolled up. */
+/** Follows the chat as it grows, but never moves the page once the user has scrolled up. */
 export function useFollow(turns: Turn[]) {
   const box = useRef<HTMLDivElement>(null);
   const following = useRef(true);
