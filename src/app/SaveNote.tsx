@@ -111,7 +111,7 @@ function Progress({ step }: { step: VaultNote["step"] }) {
   );
 }
 
-function Conflict({ turn, note: { busy, failure } }: { turn: Turn; note: VaultNote }) {
+function Conflict({ turn, note: { busy, failure, title, body } }: { turn: Turn; note: VaultNote }) {
   return (
     <Note kind="warning" live>
       <b>An earlier version of this note was already sent.</b> Your edits are still here. You can save
@@ -121,7 +121,7 @@ function Conflict({ turn, note: { busy, failure } }: { turn: Turn; note: VaultNo
       <button
         type="button"
         className="btn"
-        disabled={busy !== undefined}
+        disabled={busy !== undefined || titleProblem(title) !== "" || bodyProblem(body) !== ""}
         onClick={() => app.draftNote(turn, "full")}
       >
         {busy ? "Preparing the note" : "Save as a new note"}
@@ -242,6 +242,9 @@ function CheckSources({ note: { ticks }, answer: { sources } }: { note: VaultNot
   );
 }
 
+/** After these, the note may have been saved all the same. */
+const UNSURE = ["no_connection", "connection_lost", "internal"];
+
 function Confirm({ turn, note, googleData }: { turn: Turn; note: VaultNote; googleData: boolean }) {
   const { title, ticks, busy, failure } = note;
   const sending = busy === "sending";
@@ -249,7 +252,7 @@ function Confirm({ turn, note, googleData }: { turn: Turn; note: VaultNote; goog
     <>
       {failure && (
         <Note kind="error" live>
-          {failure.code === "no_connection" || failure.code === "connection_lost" ? (
+          {UNSURE.includes(failure.code) ? (
             <>
               <b>Not confirmed.</b> {failure.message} The note may have arrived. You can safely try
               again: the same note isn't saved twice.

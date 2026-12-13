@@ -339,10 +339,12 @@ export class AppStore {
     if (connection.signal.aborted) return;
     if (!reply.ok) return this.noteFailed(id, reply.failure);
     const { note_id: noteId, title, body, fallback } = reply.data;
+    const { title: newTitle, body: newBody } = this.state.notes[id] ?? reply.data;
+    const step = titleProblem(newTitle) || bodyProblem(newBody) ? "edit" : "confirm";
     this.changeNote(id, {
       noteId,
       busy: undefined,
-      ...(mode === "full" ? { conflict: false, step: "confirm" } : { title, body, fallback }),
+      ...(mode === "full" ? { conflict: false, step } : { title, body, fallback }),
     });
   }
 

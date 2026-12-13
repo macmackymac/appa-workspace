@@ -281,9 +281,9 @@ test("W22 a double press saves once, and W23 a saved note's ID is never used aga
 for (const [kind, words] of [
   ["inbox_unavailable", "Not sent."],
   ["inbox_access", "Not sent."],
-  ["internal", "Not sent."],
+  ["internal", "Not confirmed."],
   ["drop", "Not confirmed."],
-  ["html_page", "Not sent."],
+  ["html_page", "Not confirmed."],
 ] as const)
   test(`W22 after "${kind}" a retry sends the same note with the edits`, async ({ page, standIn }) => {
     await answered(page);
@@ -385,6 +385,10 @@ test("W23 a conflict keeps the edits and can be saved as a new note", async ({ p
   await expect(title(page)).toHaveValue("Edited");
   await expect(dialog(page).getByRole("button", { name: /^(Next|Try again|Send)/ })).toHaveCount(0);
   await picture(page, shotName("save-conflict"));
+
+  await title(page).fill("");
+  await expect(button(page, "Save as a new note")).toBeDisabled();
+  await title(page).fill("Edited");
 
   // Getting the new note can fail too, and the old one still can't be sent, not even after a reload.
   await standIn.set({ faults: { "/api/notes/draft": { kind: "llm_unavailable", times: 1 } } });
