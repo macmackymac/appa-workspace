@@ -92,7 +92,6 @@ export function Chat({ state }: { state: State }) {
 
   return (
     <div className="page">
-      <h1 className="sr-only">APPA, your research chatbot</h1>
       {wide ? (
         <aside className="rail" aria-label="Settings">
           <Logo />
@@ -139,14 +138,15 @@ export function Chat({ state }: { state: State }) {
         </header>
       )}
 
-      <div className="centre">
+      <main className="centre">
+        <h1 className="sr-only">APPA, your research chatbot</h1>
         {/* Above the chat, so they're seen wherever it's scrolled to. */}
         <div className="notices">
           <GoogleResult state={state} />
           <OptionsProblem state={state} />
           <NotKept state={state} />
         </div>
-        <main className="conversation" ref={conversation}>
+        <div className="conversation" ref={conversation}>
           <div className="column">
             {latest ? (
               turns.map((turn) => (
@@ -162,9 +162,9 @@ export function Chat({ state }: { state: State }) {
               <Welcome wide={wide} />
             )}
           </div>
-        </main>
+        </div>
         <Composer state={state} />
-      </div>
+      </main>
 
       {wide && (
         <aside className="panel" aria-label="Steps">

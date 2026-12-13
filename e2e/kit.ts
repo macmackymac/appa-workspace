@@ -20,7 +20,13 @@ type StandIn = {
 };
 
 /** Every test gets its own stand-in world, so tests can run side by side. */
-export const test = base.extend<{ standIn: StandIn; noPolicyErrors: void }>({
+export const test = base.extend<{
+  standIn: StandIn;
+  noPolicyErrors: void;
+  /** For the one test that breaks the policy on purpose. */
+  breaksPolicy: boolean;
+}>({
+  breaksPolicy: [false, { option: true }],
   extraHTTPHeaders: async ({ locale }, provide, info) => {
     void locale;
     await provide({ "x-stand-in-world": `${info.project.name} ${info.testId} ${info.repeatEachIndex}` });
@@ -39,7 +45,7 @@ export const test = base.extend<{ standIn: StandIn; noPolicyErrors: void }>({
   },
   // No screen may break the security policy, so every test checks it.
   noPolicyErrors: [
-    async ({ page }, provide) => {
+    async ({ page, breaksPolicy }, provide) => {
       const problems: string[] = [];
       page.on("console", (message) => {
         if (takingPicture) return;
@@ -47,7 +53,7 @@ export const test = base.extend<{ standIn: StandIn; noPolicyErrors: void }>({
       });
       page.on("pageerror", (error) => problems.push(String(error)));
       await provide();
-      expect(problems).toEqual([]);
+      if (!breaksPolicy) expect(problems).toEqual([]);
     },
     { auto: true },
   ],

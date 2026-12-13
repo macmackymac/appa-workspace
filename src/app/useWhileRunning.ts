@@ -33,7 +33,7 @@ const atEnd = (page: HTMLElement) =>
 
 /** Follows the chat as it grows, but never moves the page once Macky has scrolled up. */
 export function useFollow(turns: Turn[]) {
-  const box = useRef<HTMLElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const before = useRef<Turn | undefined>(undefined);
   /** Where the page was last seen. */
