@@ -1,9 +1,22 @@
 // Keeps the open chat in this browser tab, and nowhere else.
+import type { Failure } from "../api/errors.ts";
+import type { VaultNote } from "./note.ts";
 import type { Turn } from "./turns.ts";
+
+const cutByReload: Failure = {
+  code: "connection_lost",
+  message: "The page was reloaded before the reply arrived.",
+};
 
 const CHAT = "appa-chat";
 const DRAFT = "appa-draft";
-export type Draft = { question: string; persona: string | null };
+export type Draft = {
+  question: string;
+  persona: string | null;
+  /** Unsaved notes, by the question they belong to, and the one that is open. */
+  notes: Record<string, VaultNote>;
+  saving: string | null;
+};
 
 function put(key: string, value: unknown): boolean {
   try {
@@ -52,5 +65,17 @@ export function kept(): { turns: Turn[] } & Draft {
       : [],
     question: draft?.question ?? "",
     persona: draft?.persona ?? null,
+    // A note without an ID has nothing in it yet. A cut request can be pressed again.
+    notes: Object.fromEntries(
+      Object.entries(draft?.notes ?? {})
+        .filter(([, note]) => note.noteId)
+        .map(([id, note]) => [
+          id,
+          note.busy === "sending"
+            ? { ...note, busy: undefined, failure: cutByReload }
+            : { ...note, busy: undefined },
+        ]),
+    ),
+    saving: draft?.saving ?? null,
   };
 }

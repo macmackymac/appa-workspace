@@ -6,8 +6,9 @@ import { Note, Reference } from "../ui/Note.tsx";
 import { SignKey } from "../ui/Sign.tsx";
 import { useWide } from "../ui/useWide.ts";
 import { Composer } from "./Composer.tsx";
-import { GoogleInMenu, GoogleInRail } from "./GoogleSection.tsx";
+import { GoogleInMenu, GoogleInRail, GoogleResult } from "./GoogleSection.tsx";
 import { PersonaPicker } from "./PersonaPicker.tsx";
+import { SaveNote } from "./SaveNote.tsx";
 import { Sources, StepList } from "./Steps.tsx";
 import { app, currentPersona, isRunning, type State } from "./store.ts";
 import { TurnView } from "./TurnView.tsx";
@@ -139,10 +140,14 @@ export function Chat({ state }: { state: State }) {
       )}
 
       <div className="centre">
+        {/* Above the chat, so they're seen wherever it's scrolled to. */}
+        <div className="notices">
+          <GoogleResult state={state} />
+          <OptionsProblem state={state} />
+          <NotKept state={state} />
+        </div>
         <main className="conversation" ref={conversation}>
           <div className="column">
-            <OptionsProblem state={state} />
-            <NotKept state={state} />
             {latest ? (
               turns.map((turn) => (
                 <TurnView
@@ -150,6 +155,7 @@ export function Chat({ state }: { state: State }) {
                   turn={turn}
                   inPanel={wide && turn === latest}
                   busy={running}
+                  canSave={state.options?.features.save_to_vault ?? false}
                 />
               ))
             ) : (
@@ -184,6 +190,7 @@ export function Chat({ state }: { state: State }) {
         {state.announcement}
       </p>
 
+      <SaveNote state={state} />
       {open === "new" && <NewChat running={running} onClose={close} />}
       {open === "persona" && <PersonaPicker state={state} onClose={close} />}
       {open === "menu" && !wide && (

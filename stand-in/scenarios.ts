@@ -330,7 +330,7 @@ export const CHAT: Record<string, ChatScenario> = {
   no_done: {
     title: "An answer, but the stream never says it's done",
     script: (topic) => ({
-      beats: [...research(topic), { at: 9, event: "answer", data: answer(topic) }, { at: 9.2, end: "cut" }],
+      beats: [...research(topic), { at: 9, event: "answer", data: answer(topic) }, { at: 14, end: "cut" }],
     }),
   },
   broken_at_once: {

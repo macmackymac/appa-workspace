@@ -1,20 +1,22 @@
 import type { Page } from "@playwright/test";
 import { ERRORS, type ErrorCode } from "../stand-in/contract.ts";
 import { PASSWORD } from "../stand-in/server.ts";
-import { expect, LAPTOP, PHONE, picture, signIn, test } from "./kit.ts";
+import {
+  button,
+  card,
+  expect,
+  field,
+  LAPTOP,
+  PHONE,
+  picture,
+  ready,
+  send,
+  shotName,
+  signIn,
+  test,
+} from "./kit.ts";
 
-const field = (page: Page) => page.getByRole("textbox", { name: "Your question" });
-const button = (page: Page, name: string | RegExp) =>
-  page.getByRole("button", { name, exact: typeof name === "string" });
-const card = (page: Page) => page.locator(".now-card");
-const send = async (page: Page, question = "What should I check before buying AR glasses?") => {
-  await field(page).fill(question);
-  await button(page, "Send").click();
-};
-const ready = (page: Page, count = 1) =>
-  expect(page.locator(".answer")).toHaveCount(count, { timeout: 15_000 });
 const stepTitles = (page: Page) => page.locator(".steps:not(.sources) .step-title").allTextContents();
-const shotName = (name: string) => `${test.info().project.name}-${name}`;
 
 type Sent = {
   message: string;

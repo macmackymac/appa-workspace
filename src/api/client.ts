@@ -1,9 +1,10 @@
 import { badReply, isRecord, noConnection, readFailure, type Failure } from "./errors.ts";
-import type { Options, Persona, Session } from "./types.ts";
+import type { Draft, DraftRequest, NoteRequest, Options, Persona, Session } from "./types.ts";
 
 export type Reply<T> = { ok: true; data: T } | { ok: false; failure: Failure };
 
 const SHORT_WAIT = 20_000;
+const NOTE_WAIT = 90_000;
 
 type Call = { body?: unknown; signal?: AbortSignal; timeout?: number };
 
@@ -70,8 +71,22 @@ function readOptions(data: unknown): Options | null {
   };
 }
 
+function readDraft(data: unknown): Draft | null {
+  if (!isRecord(data)) return null;
+  const { note_id, title, body, fallback } = data;
+  return typeof note_id === "string" && note_id && typeof title === "string" && typeof body === "string"
+    ? { note_id, title, body, fallback: fallback === true }
+    : null;
+}
+const readSaved = (data: unknown) => (isRecord(data) && data.status === "saved" ? true : null);
+
 export const getSession = () => request("GET", "/api/session", readSession);
 export const getOptions = () => request("GET", "/api/options", readOptions);
 export const login = (password: string) =>
   request("POST", "/api/login", readOk, { body: { password } });
 export const logout = () => request("POST", "/api/logout", readOk, { body: {} });
+export const disconnectGoogle = () => request("POST", "/api/google/disconnect", readOk, { body: {} });
+export const draftNote = (body: DraftRequest, signal: AbortSignal) =>
+  request("POST", "/api/notes/draft", readDraft, { body, signal, timeout: NOTE_WAIT });
+export const saveNote = (body: NoteRequest) =>
+  request("POST", "/api/notes", readSaved, { body, timeout: NOTE_WAIT });

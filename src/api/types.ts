@@ -33,3 +33,12 @@ export type Progress =
   | { event: "status"; text: string }
   | { event: "tool"; id: string; name: string; state: "running" | "done" | "failed"; label: string }
   | { event: "switch"; from: string; to: string };
+
+export type DraftRequest = {
+  question: string;
+  answer: string;
+  sources: Source[];
+  mode: "summary" | "full";
+};
+export type Draft = { note_id: string; title: string; body: string; fallback: boolean };
+export type NoteRequest = { note_id: string; title: string; body: string; sources: Source[] };

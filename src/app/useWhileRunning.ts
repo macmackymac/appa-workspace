@@ -28,17 +28,23 @@ export function useScreenAwake(running: boolean) {
   }, [running]);
 }
 
+const atEnd = (page: HTMLElement) =>
+  page.scrollHeight - page.scrollTop - page.clientHeight < 48;
+
 /** Follows the chat as it grows, but never moves the page once Macky has scrolled up. */
 export function useFollow(turns: Turn[]) {
   const box = useRef<HTMLElement>(null);
   const following = useRef(true);
   const before = useRef<Turn | undefined>(undefined);
+  /** Where the page was last seen. */
+  const place = useRef(0);
 
   useEffect(() => {
     const page = box.current;
     if (!page) return;
     const onScroll = () => {
-      following.current = page.scrollHeight - page.scrollTop - page.clientHeight < 48;
+      following.current = atEnd(page);
+      place.current = page.scrollTop;
     };
     page.addEventListener("scroll", onScroll);
     return () => page.removeEventListener("scroll", onScroll);
@@ -50,13 +56,17 @@ export function useFollow(turns: Turn[]) {
     const last = before.current;
     before.current = turn;
     if (!page || !turn || turn === last) return;
+    // The browser reports scrolling a moment late, so look at the place itself too.
+    if (page.scrollTop < place.current - 48 && !atEnd(page)) following.current = false;
     if (turn.id !== last?.id) following.current = true;
     if (!following.current) return;
     page.scrollTop = page.scrollHeight;
     // A long answer is read from its question down, not from its end. scrollIntoView would also
     // move the page around the chat.
-    const place = turn.answer && page.querySelector(`[data-turn="${turn.id}"]`);
-    if (place) page.scrollTop += place.getBoundingClientRect().top - page.getBoundingClientRect().top;
+    const answered = turn.answer && page.querySelector(`[data-turn="${turn.id}"]`);
+    if (answered)
+      page.scrollTop += answered.getBoundingClientRect().top - page.getBoundingClientRect().top;
+    place.current = page.scrollTop;
   }, [turns]);
 
   return box;

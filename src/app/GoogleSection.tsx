@@ -1,8 +1,57 @@
 import { Check, Info, Link } from "lucide-react";
-import { Note } from "../ui/Note.tsx";
-import type { State } from "./store.ts";
+import { Note, Reference } from "../ui/Note.tsx";
+import { app, isRunning, type State } from "./store.ts";
 
-/** Google in the phone's menu. Connecting is built in step 3. */
+type ButtonProps = { state: State; className: string; disconnect: string };
+
+function GoogleButton({ state, className, disconnect }: ButtonProps) {
+  return (
+    <>
+      <button
+        type="button"
+        className={className}
+        disabled={isRunning(state)}
+        onClick={() => (state.googleConnected ? app.disconnectGoogle() : app.connectGoogle())}
+      >
+        {state.googleConnected ? disconnect : "Connect Google"}
+      </button>
+      {state.googleFailure && (
+        <Note kind="error" live>
+          <b>Google is still connected.</b> {state.googleFailure.message}
+          <Reference failure={state.googleFailure} />
+        </Note>
+      )}
+    </>
+  );
+}
+
+/** How the trip to Google ended. The address can be made up, so "connected" needs the session. */
+export function GoogleResult({ state: { googleResult, googleConnected } }: { state: State }) {
+  if (!googleResult) return null;
+  const connected = googleResult === "connected" && googleConnected;
+  return (
+    <Note kind={connected ? "ok" : "warning"} live>
+      {connected ? (
+        <>
+          <b>Google is connected.</b> The chatbot can use the permissions you ticked.
+        </>
+      ) : googleResult === "cancelled" ? (
+        <>
+          <b>Google isn't connected.</b> You cancelled it at Google.
+        </>
+      ) : (
+        <>
+          <b>Google couldn't be connected.</b> Try again in a moment.
+        </>
+      )}
+      <button type="button" className="btn btn-outline" onClick={() => app.googleResultSeen()}>
+        OK
+      </button>
+    </Note>
+  );
+}
+
+/** Google in the phone's menu. */
 export function GoogleInMenu({ state }: { state: State }) {
   if (!state.options?.features.google) return null;
   return (
@@ -18,9 +67,11 @@ export function GoogleInMenu({ state }: { state: State }) {
           files to Drive.
         </Note>
       )}
-      <button type="button" className={state.googleConnected ? "btn btn-outline" : "btn"}>
-        {state.googleConnected ? "Disconnect Google" : "Connect Google"}
-      </button>
+      <GoogleButton
+        state={state}
+        className={state.googleConnected ? "btn btn-outline" : "btn"}
+        disconnect="Disconnect Google"
+      />
       <Note icon={<Info size={20} aria-hidden="true" />}>
         Only one chatbot can use Google at a time. To use Google in the old chatbot, disconnect here
         first.
@@ -42,9 +93,7 @@ export function GoogleInRail({ state }: { state: State }) {
       ) : (
         <p className="rail-status">Not connected</p>
       )}
-      <button type="button" className="btn btn-outline btn-wide">
-        {state.googleConnected ? "Disconnect" : "Connect Google"}
-      </button>
+      <GoogleButton state={state} className="btn btn-outline btn-wide" disconnect="Disconnect" />
     </section>
   );
 }

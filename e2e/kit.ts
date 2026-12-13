@@ -63,3 +63,15 @@ export async function signIn(page: Page) {
 
 export const PHONE = { width: 390, height: 844 };
 export const LAPTOP = { width: 1440, height: 900 };
+
+export const field = (page: Page) => page.getByRole("textbox", { name: "Your question" });
+export const button = (page: Page, name: string | RegExp) =>
+  page.getByRole("button", { name, exact: typeof name === "string" });
+export const card = (page: Page) => page.locator(".now-card");
+export const send = async (page: Page, question = "What should I check before buying AR glasses?") => {
+  await field(page).fill(question);
+  await button(page, "Send").click();
+};
+export const ready = (page: Page, count = 1) =>
+  expect(page.locator(".answer")).toHaveCount(count, { timeout: 15_000 });
+export const shotName = (name: string) => `${test.info().project.name}-${name}`;

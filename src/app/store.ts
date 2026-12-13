@@ -5,6 +5,7 @@ import { ask, type Outcome } from "../api/chat.ts";
 import type { Failure } from "../api/errors.ts";
 import type { Options, Progress } from "../api/types.ts";
 import { forget, keepChat, keepDraft, kept } from "./keep.ts";
+import { blankNote, bodyProblem, cleanTitle, titleProblem, type VaultNote } from "./note.ts";
 import {
   addProgress,
   buildRequest,
@@ -27,6 +28,10 @@ export type State = {
   /** A request to sign in or out is on its way. */
   busy: boolean;
   googleConnected: boolean;
+  /** How the trip to Google ended. Shown once. */
+  googleResult: "connected" | "cancelled" | "failed" | null;
+  /** Why disconnecting didn't work. */
+  googleFailure: Failure | null;
   options: Options | null;
   optionsFailure: Failure | null;
   /** The persona Macky picked. Null means the default. */
@@ -35,6 +40,10 @@ export type State = {
   question: string;
   /** The open chat, oldest question first. Only the last one can be running. */
   turns: Turn[];
+  /** Unsaved notes, by the ID of their question. */
+  notes: Record<string, VaultNote>;
+  /** The question whose note is open. */
+  saving: string | null;
   /** The last thing that happened, for screen readers. */
   announcement: string;
   /** The browser can't keep the chat, so it won't survive a reload. Said once. */
@@ -45,22 +54,36 @@ const empty = (): State => ({
   phase: { name: "loading" },
   busy: false,
   googleConnected: false,
+  googleResult: null,
+  googleFailure: null,
   options: null,
   optionsFailure: null,
   persona: null,
   question: "",
   turns: [],
+  notes: {},
+  saving: null,
   announcement: "",
   notKept: "no",
 });
 
+/** Reads how the trip to Google ended, and takes it out of the address. */
+function googleResult(): State["googleResult"] {
+  const result = new URLSearchParams(location.search).get("google");
+  if (result === null) return null;
+  history.replaceState(null, "", location.pathname);
+  return result === "connected" || result === "cancelled" || result === "failed" ? result : null;
+}
+
 export class AppStore {
-  private state: State = { ...empty(), ...kept() };
+  private state: State = { ...empty(), ...kept(), googleResult: googleResult() };
   private readonly listeners = new Set<() => void>();
   /** Tells the website's other open tabs that Macky logged out. Nothing is kept. */
   private readonly tabs = new BroadcastChannel("appa");
   /** Cuts the connection of the running question. */
   private running: AbortController | null = null;
+  /** Cuts the request that prepares a note. */
+  private drafting: AbortController | null = null;
   /** The page is closing or reloading. */
   private leaving = false;
 
@@ -89,11 +112,16 @@ export class AppStore {
   private keep(before: State) {
     // Leaving cuts the running question. That isn't a lost connection, so it isn't written down.
     if (this.leaving) return;
-    const { turns, question, persona } = this.state;
+    const { turns, question, persona, notes, saving } = this.state;
     let worked = true;
     if (turns !== before.turns) worked = keepChat(turns);
-    if (question !== before.question || persona !== before.persona)
-      worked = keepDraft({ question, persona }) && worked;
+    if (
+      question !== before.question ||
+      persona !== before.persona ||
+      notes !== before.notes ||
+      saving !== before.saving
+    )
+      worked = keepDraft({ question, persona, notes, saving }) && worked;
     if (!worked && this.state.notKept === "no") this.state = { ...this.state, notKept: "say" };
   }
 
@@ -103,6 +131,7 @@ export class AppStore {
 
   /** Forgets everything in this tab. */
   private clear(phase: Phase) {
+    this.drafting?.abort();
     this.running?.abort();
     this.running = null;
     this.update({ ...empty(), phase });
@@ -202,7 +231,7 @@ export class AppStore {
     const wasRunning = this.running !== null;
     this.running?.abort();
     this.running = null;
-    this.update({ turns: [], announcement: "" });
+    this.update({ turns: [], notes: {}, saving: null, announcement: "" });
     if (wasRunning) void this.checkGoogle();
   }
 
@@ -259,11 +288,112 @@ export class AppStore {
     this.update({ turns, announcement });
   }
 
+  // Google
+
+  connectGoogle() {
+    location.assign("/api/google/connect");
+  }
+
+  async disconnectGoogle() {
+    this.update({ googleFailure: null });
+    const reply = await api.disconnectGoogle();
+    if (reply.ok) this.update({ googleConnected: false });
+    else if (reply.failure.code === "not_signed_in") this.sessionEnded(reply.failure);
+    else this.update({ googleFailure: reply.failure });
+  }
+
+  googleResultSeen() {
+    this.update({ googleResult: null });
+  }
+
   /** The backend may have ended the Google connection while it worked. */
   private async checkGoogle() {
     const reply = await api.getSession();
     if (reply.ok && reply.data.signed_in && this.state.phase.name === "signed_in")
       this.update({ googleConnected: reply.data.google_connected });
+  }
+
+  // Saving a note
+
+  /** Opens the answer's note. Edits from before are still in it. */
+  openNote(turn: Turn) {
+    this.update({ saving: turn.id });
+    if (!this.state.notes[turn.id]) void this.draftNote(turn, "summary");
+  }
+
+  /** Gets a new note ID. "full" is for a note that is already written: only the ID is used. */
+  async draftNote({ id, question, answer }: Turn, mode: "summary" | "full") {
+    if (!answer || this.state.notes[id]?.busy) return;
+    const connection = new AbortController();
+    this.drafting = connection;
+    this.update({
+      notes: {
+        ...this.state.notes,
+        [id]: { ...(this.state.notes[id] ?? blankNote(answer)), busy: "drafting", failure: undefined },
+      },
+    });
+    const reply = await api.draftNote(
+      { question, answer: answer.text, sources: answer.sources, mode },
+      connection.signal,
+    );
+    if (connection.signal.aborted) return;
+    if (!reply.ok) return this.noteFailed(id, reply.failure);
+    const { note_id: noteId, title, body, fallback } = reply.data;
+    this.changeNote(id, {
+      noteId,
+      busy: undefined,
+      ...(mode === "full" ? { conflict: false, step: "confirm" } : { title, body, fallback }),
+    });
+  }
+
+  /** Changes the open note. */
+  editNote(changes: Partial<VaultNote>) {
+    if (this.state.saving) this.changeNote(this.state.saving, { ...changes, failure: undefined });
+  }
+
+  async sendNote({ id, answer }: Turn) {
+    const note = this.state.notes[id];
+    if (!answer || !note?.noteId || note.busy || note.conflict || note.step !== "confirm") return;
+    if (titleProblem(note.title) || bodyProblem(note.body)) return;
+    this.changeNote(id, { busy: "sending", failure: undefined });
+    const reply = await api.saveNote({
+      note_id: note.noteId,
+      title: cleanTitle(note.title),
+      body: note.body,
+      sources: answer.sources.filter((_, i) => note.ticks[i]),
+    });
+    if (reply.ok) this.changeNote(id, { busy: undefined, step: "sent", sentAt: Date.now() });
+    else if (reply.failure.code === "note_conflict")
+      this.changeNote(id, { busy: undefined, conflict: true, step: "edit" });
+    else this.noteFailed(id, reply.failure);
+  }
+
+  /** Puts the note away. Edits stay, unless the note was sent or never arrived. */
+  closeNote() {
+    const { saving, notes } = this.state;
+    if (!saving) return;
+    const { [saving]: note, ...others } = notes;
+    if (note?.busy === "drafting") this.drafting?.abort();
+    if (!note?.noteId || note.step === "sent") this.update({ saving: null, notes: others });
+    else {
+      this.update({ saving: null });
+      if (note.busy === "drafting") this.changeNote(saving, { busy: undefined });
+    }
+  }
+
+  private noteFailed(id: string, failure: Failure) {
+    this.changeNote(id, {
+      busy: undefined,
+      failure,
+      ...(failure.code === "invalid_request" ? { step: "edit" } : {}),
+    });
+    if (failure.code === "not_signed_in") this.sessionEnded(failure);
+  }
+
+  /** A note that is gone, after logging out for example, stays gone. */
+  private changeNote(id: string, changes: Partial<VaultNote>) {
+    const note = this.state.notes[id];
+    if (note) this.update({ notes: { ...this.state.notes, [id]: { ...note, ...changes } } });
   }
 }
 

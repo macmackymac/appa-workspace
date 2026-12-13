@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Repeat, RotateCcw } from "lucide-react";
+import { Bookmark, Check, ChevronDown, Repeat, RotateCcw } from "lucide-react";
 import { memo, useState } from "react";
 import { Dialog } from "../ui/Dialog.tsx";
 import { Note, Reference } from "../ui/Note.tsx";
@@ -11,11 +11,12 @@ type Props = {
   turn: Turn;
   /** On the laptop, the steps and sources of the latest question are in the right column. */
   inPanel: boolean;
-  /** Another question is running, so this one can't be asked again now. */
+  /** Another question is running, so this one can't be asked again or saved now. */
   busy: boolean;
+  canSave: boolean;
 };
 
-export const TurnView = memo(function TurnView({ turn, inPanel, busy }: Props) {
+export const TurnView = memo(function TurnView({ turn, inPanel, busy, canSave }: Props) {
   const { status, answer, question, steps, startedAt, endedAt = startedAt } = turn;
   return (
     <article className={status === "running" ? "turn turn-running" : "turn"} data-turn={turn.id}>
@@ -48,6 +49,13 @@ export const TurnView = memo(function TurnView({ turn, inPanel, busy }: Props) {
           )}
           <SafeMarkdown text={answer.text} sources={answer.sources} />
           {!inPanel && <Sources turn={turn} />}
+          {canSave && (
+            <div>
+              <button type="button" className="btn" disabled={busy} onClick={() => app.openNote(turn)}>
+                <Bookmark size={20} aria-hidden="true" /> Save to vault
+              </button>
+            </div>
+          )}
         </>
       )}
       {!answer && status !== "running" && <NoAnswer turn={turn} inPanel={inPanel} busy={busy} />}
@@ -67,7 +75,7 @@ function WaitingOnLaptop({ turn }: { turn: Turn }) {
   );
 }
 
-function NoAnswer({ turn, inPanel, busy }: Props) {
+function NoAnswer({ turn, inPanel, busy }: Omit<Props, "canSave">) {
   const [warning, setWarning] = useState(false);
   const { status, failure } = turn;
   const again = () => {
