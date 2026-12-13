@@ -740,7 +740,8 @@ test("W28 steps and the answer are announced once each, the seconds aren't", asy
   page,
   standIn,
 }) => {
-  await standIn.set({ speed: 4 });
+  // At real speed. Steps that arrive in the same instant are announced as one: the newest.
+  await standIn.set({ speed: 1 });
   await signIn(page);
   await page.evaluate(() => {
     const said: string[] = [];
