@@ -243,7 +243,7 @@ function CheckSources({ note: { ticks }, answer: { sources } }: { note: VaultNot
 }
 
 /** After these, the note may have been saved all the same. */
-const UNSURE = ["no_connection", "connection_lost", "internal"];
+const UNSURE = ["no_connection", "connection_lost", "bad_reply", "internal"];
 
 function Confirm({ turn, note, googleData }: { turn: Turn; note: VaultNote; googleData: boolean }) {
   const { title, ticks, busy, failure } = note;
