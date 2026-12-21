@@ -17,6 +17,8 @@ export type Answer = {
   model: string;
   used_google: boolean;
   incomplete: boolean;
+  /** Set when the picked AI failed and another answered. */
+  fallback?: { from: string; reason: string };
 };
 export type HistoryItem =
   | { role: "user"; content: string }
@@ -26,6 +28,8 @@ export type ChatRequest = {
   history: HistoryItem[];
   persona?: string;
   timezone?: string;
+  /** Left out for Auto. */
+  ai?: string;
 };
 
 /** What can happen before the answer or the error. */

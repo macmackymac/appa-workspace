@@ -36,6 +36,8 @@ export type State = {
   optionsFailure: Failure | null;
   /** The persona the user picked. Null means the default. */
   persona: string | null;
+  /** The AI for the next question. Not kept: a reload goes back to Auto. */
+  ai: string;
   /** The question being typed. */
   question: string;
   /** The open chat, oldest question first. Only the last one can be running. */
@@ -59,6 +61,7 @@ const empty = (): State => ({
   options: null,
   optionsFailure: null,
   persona: null,
+  ai: "auto",
   question: "",
   turns: [],
   notes: {},
@@ -198,6 +201,10 @@ export class AppStore {
     this.update({ persona });
   }
 
+  chooseAi(ai: string) {
+    this.update({ ai });
+  }
+
   // The question
 
   typeQuestion(question: string) {
@@ -236,18 +243,22 @@ export class AppStore {
   }
 
   private async ask(question: string) {
-    const { turns } = this.state;
+    const { turns, ai } = this.state;
     const request = buildRequest(
       turns,
       question,
       currentPersona(this.state)?.id,
       Intl.DateTimeFormat().resolvedOptions().timeZone,
+      ai,
     );
     const id = crypto.randomUUID();
     const connection = new AbortController();
     this.running = connection;
     this.update({
-      turns: [...turns, { id, question, status: "running", startedAt: Date.now(), steps: [] }],
+      turns: [
+        ...turns,
+        { id, question, ...(request.ai ? { ai } : {}), status: "running", startedAt: Date.now(), steps: [] },
+      ],
       announcement: "Question sent",
     });
 

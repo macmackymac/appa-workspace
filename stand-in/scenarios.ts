@@ -10,10 +10,11 @@ export type Beat = { at: number } & (
 export type Answer = {
   text: string;
   sources: Source[];
-  provider: "gemini" | "groq";
+  provider: string;
   model: string;
   used_google: boolean;
   incomplete: boolean;
+  fallback?: { from: string; reason: string };
 };
 export type Script = {
   beats: Beat[];
@@ -175,6 +176,16 @@ export const CHAT: Record<string, ChatScenario> = {
   long: {
     title: "A long wait with the switch to the backup AI (80 seconds)",
     script: (topic) => longWait(topic, 80),
+  },
+  fallback: {
+    title: "The picked AI is at its limit and Gemini answers",
+    script: (topic) => ({
+      beats: [
+        status(0.1, "Thinking"),
+        { at: 1, event: "switch", data: { from: "nemotron", to: "gemini" } },
+        ...finish(9, answer(topic, { fallback: { from: "nemotron", reason: "rate_limited" } })),
+      ],
+    }),
   },
   full: {
     title: "The longest wait (240 seconds)",

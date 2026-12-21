@@ -1,7 +1,7 @@
 import { Square } from "lucide-react";
 import { useId, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { app, canSend, isRunning, type State } from "./store.ts";
-import { count, MAX_MESSAGE } from "./turns.ts";
+import { AI_CHOICES, count, MAX_MESSAGE } from "./turns.ts";
 
 const COUNT_FROM = 7500;
 const number = new Intl.NumberFormat("en");
@@ -46,6 +46,16 @@ export function Composer({ state }: { state: State }) {
         send();
       }}
     >
+      <div className="ai-pick small">
+        <label htmlFor="ai">AI</label>
+        <select id="ai" className="field" value={state.ai} onChange={(event) => app.chooseAi(event.target.value)}>
+          {AI_CHOICES.map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </div>
       <div>
         <textarea
           ref={field}

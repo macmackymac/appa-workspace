@@ -9,10 +9,14 @@ export type Step = {
   name: string;
   state: "running" | "done" | "failed";
   label: string;
+  /** A switch away from an AI the user picked, so the new one isn't "the backup". */
+  picked?: boolean;
 };
 export type Turn = {
   id: string;
   question: string;
+  /** The AI picked for this question, when it wasn't Auto. */
+  ai?: string;
   status: "running" | "answered" | "stopped" | "failed" | "interrupted";
   startedAt: number;
   endedAt?: number;
@@ -26,9 +30,33 @@ export type Turn = {
 
 // Steps
 
-const AI_NAMES: Record<string, string> = { gemini: "Gemini", groq: "Groq" };
-const aiName = (id: string) => AI_NAMES[id] ?? id;
-export const answeredByBackup = (answer: Answer) => answer.provider === "groq";
+/** The AI menu. The ids match the backend, which refuses any other. */
+export const AI_CHOICES = [
+  ["auto", "Auto"],
+  ["gemini", "Gemini"],
+  ["groq", "Groq"],
+  ["nemotron", "OpenRouter Nemotron"],
+  ["glm-5.3", "OpenRouter glm-5.3"],
+  ["glm-flash", "Cloudflare glm-4.7-flash"],
+] as const;
+const aiName = (id: string) => AI_CHOICES.find(([known]) => known === id)?.[1] ?? id;
+export const answeredByBackup = ({ ai, answer }: Turn) => !ai && answer?.provider === "groq";
+
+const REASONS: Record<string, string> = {
+  rate_limited: "it has reached its limit",
+  timeout: "it took too long",
+  not_set_up: "it isn't set up",
+  too_long: "the question is too long for it",
+  auth: "it refused the key",
+  model_gone: "the model is no longer offered",
+};
+
+/** Said when the picked AI failed and another answered. */
+export function fallbackWords({ answer }: Turn): string {
+  if (!answer?.fallback) return "";
+  const { from, reason } = answer.fallback;
+  return `Answered by ${aiName(answer.provider)}. You picked ${aiName(from)}, but ${REASONS[reason] ?? "it had an error"}.`;
+}
 
 export function addProgress(turn: Turn, progress: Progress): Turn {
   if (progress.event === "status") return { ...turn, said: progress.text, saidLast: true };
@@ -39,6 +67,7 @@ export function addProgress(turn: Turn, progress: Progress): Turn {
           name: "switch",
           state: "done",
           label: `${aiName(progress.to)} is answering instead of ${aiName(progress.from)}`,
+          ...(turn.ai ? { picked: true } : {}),
         }
       : { id: `tool ${progress.id}`, name: progress.name, state: progress.state, label: progress.label };
   const known = turn.steps.some(({ id }) => id === step.id);
@@ -89,7 +118,7 @@ export function runningWords({ name, label }: Step): string {
 
 export function stepWords(step: Step, ended: boolean): StepWords {
   const { name, state, label } = step;
-  if (name === "switch") return { title: "Changed to the backup AI", detail: label, sign: "air", ja: "切替" };
+  if (name === "switch") return { title: step.picked ? "Changed AI" : "Changed to the backup AI", detail: label, sign: "air", ja: "切替" };
   const kind = Object.hasOwn(KINDS, name) ? KINDS[name] : undefined;
   const sign = kind?.sign ?? "air";
   if (ended && state === "running") return { title: "Not finished", detail: runningWords(step), sign };
@@ -148,6 +177,7 @@ export function buildRequest(
   message: string,
   persona: string | undefined,
   timezone: string | undefined,
+  ai = "auto",
 ): ChatRequest {
   const pairs = turns
     .flatMap(({ status, question, answer }): [HistoryItem, HistoryItem][] =>
@@ -170,6 +200,8 @@ export function buildRequest(
       history: pairs.flat(),
       ...(persona ? { persona } : {}),
       ...(timezone ? { timezone } : {}),
+      // Auto sends nothing, so a rolled-back backend still accepts the question.
+      ...(ai === "auto" ? {} : { ai }),
     };
     if (!pairs.length || bytes(request) < MAX_REQUEST_BYTES) return request;
     pairs.shift();

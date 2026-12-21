@@ -386,7 +386,7 @@ test("W10 an incomplete answer says so, without a reason", async ({ page, standI
   await ready(page);
   await expect(page.getByText("This answer may be incomplete.")).toBeVisible();
   for (const reason of ["Stopped early", "Time ran out", "what was found so far", "Groq"])
-    await expect(page.locator("body")).not.toContainText(reason);
+    await expect(page.locator("article")).not.toContainText(reason);
   await picture(page, shotName("incomplete"));
 });
 
@@ -406,6 +406,51 @@ test("W10 the backup AI is named above the sources, and a normal answer says nei
   const named = text.indexOf("Answered by Groq, the backup AI.");
   expect(named).toBeGreaterThan(0);
   expect(named).toBeLessThan(text.indexOf("Sources"));
+});
+
+test("the AI menu: six choices, the pick is sent, a fallback says why, a reload goes back to Auto", async ({
+  page,
+  standIn,
+}) => {
+  await signIn(page);
+  const menu = page.getByLabel("AI", { exact: true });
+  await expect(menu).toHaveValue("auto");
+  await expect(menu.locator("option")).toHaveText([
+    "Auto",
+    "Gemini",
+    "Groq",
+    "OpenRouter Nemotron",
+    "OpenRouter glm-5.3",
+    "Cloudflare glm-4.7-flash",
+  ]);
+  await picture(page, shotName("ai-menu"));
+
+  await menu.selectOption("nemotron");
+  await standIn.set({ chat: "fallback" });
+  await send(page, "first");
+  await ready(page);
+  await expect(
+    page.getByText("Answered by Gemini. You picked OpenRouter Nemotron, but it has reached its limit."),
+  ).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("backup AI");
+  await picture(page, shotName("ai-fallback"));
+
+  // A picked Groq that answers is not called the backup.
+  await menu.selectOption("groq");
+  await standIn.set({ chat: "long" });
+  await send(page, "second");
+  await ready(page, 2);
+  await expect(page.getByText("Answered by Groq, the backup AI.")).toHaveCount(0);
+
+  await page.reload();
+  await expect(menu).toHaveValue("auto");
+  await standIn.set({ chat: "normal" });
+  await send(page, "third");
+  await ready(page, 3);
+  await picture(page, shotName("ai-auto-normal"));
+
+  const log = await standIn.log("/api/chat");
+  expect(log.map((entry) => (entry.body as { ai?: string }).ai)).toEqual(["nemotron", "groq", undefined]);
 });
 
 test("W12 each answer keeps its own steps and sources", async ({ page }) => {

@@ -6,6 +6,7 @@ import {
   buildRequest,
   count,
   duration,
+  fallbackWords,
   runningWords,
   stepInCard,
   stepSummary,
@@ -121,6 +122,14 @@ describe("W6 the steps", () => {
     expect(stepInCard(after(first, { event: "status", text: "Writing" }))).toBeUndefined();
     expect(stepInCard(after(first, tool("t1", "search_web", "done", "Searching: x")))).toBeUndefined();
   });
+  test("a switch away from a picked AI isn't called the backup", () => {
+    const [step] = addProgress({ ...turn("q"), ai: "glm-5.3" }, { event: "switch", from: "glm-5.3", to: "gemini" }).steps;
+    expect(stepWords(step, false)).toMatchObject({
+      title: "Changed AI",
+      detail: "Gemini is answering instead of OpenRouter glm-5.3",
+    });
+  });
+
   test("the switch names both AIs", () => {
     const [step] = after({ event: "switch", from: "gemini", to: "groq" }).steps;
     expect(stepWords(step, false)).toMatchObject({
@@ -153,4 +162,25 @@ test("W7 the time in words", () => {
 
 test("W11 an emoji counts as one character", () => {
   expect(count("🕶日a")).toBe(3);
+});
+
+describe("the note after a failed pick", () => {
+  test.each([
+    ["rate_limited", "it has reached its limit"],
+    ["auth", "it refused the key"],
+    ["model_gone", "the model is no longer offered"],
+    ["timeout", "it took too long"],
+    ["too_long", "the question is too long for it"],
+    ["not_set_up", "it isn't set up"],
+    ["bad_request", "it had an error"],
+    ["server", "it had an error"],
+    ["connection", "it had an error"],
+    ["bad_response", "it had an error"],
+    ["something new", "it had an error"],
+  ])("%s", (reason, words) => {
+    const { answer } = turn("q");
+    expect(fallbackWords(turn("q", "a", { answer: { ...answer!, fallback: { from: "glm-flash", reason } } }))).toBe(
+      `Answered by Gemini. You picked Cloudflare glm-4.7-flash, but ${words}.`,
+    );
+  });
 });

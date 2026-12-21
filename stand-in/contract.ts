@@ -60,6 +60,7 @@ export type ChatRequest = {
   history: HistoryItem[];
   persona: string;
   timezone: string;
+  ai: string;
 };
 export type DraftRequest = {
   question: string;
@@ -112,7 +113,7 @@ export function checkLogin(body: unknown): { password: string } {
 }
 
 export function checkChat(body: unknown): ChatRequest {
-  const fields = object(body, "The request", ["message", "history", "persona", "timezone"]);
+  const fields = object(body, "The request", ["message", "history", "persona", "timezone", "ai"]);
   const message = text(fields.message, "The message", 8000, 1);
   if (!message.trim()) bad("The message is empty.");
 
@@ -139,7 +140,9 @@ export function checkChat(body: unknown): ChatRequest {
   } catch {
     bad("That time zone doesn't exist.");
   }
-  return { message, history: items, persona, timezone };
+  const ai = fields.ai === undefined ? "auto" : text(fields.ai, "The AI choice", 20, 1);
+  if (!["auto", "gemini", "groq", "nemotron", "glm-5.3", "glm-flash"].includes(ai)) bad("That AI choice doesn't exist.");
+  return { message, history: items, persona, timezone, ai };
 }
 
 export function checkDraft(body: unknown): DraftRequest {

@@ -603,6 +603,13 @@
     max-width: 720px;
     margin: 0 auto;
   }
+  .composer .ai-pick {
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .composer .ai-pick .field {
+    width: auto;
+  }
   .composer .count {
     max-width: 720px;
     margin: 6px auto 0;
@@ -612,6 +619,9 @@
     min-width: 0;
     max-height: min(40dvh, 240px);
     overflow-y: auto;
+  }
+  .composer .ai-pick .field {
+    flex: 0 1 auto;
   }
 
   .rail-label {

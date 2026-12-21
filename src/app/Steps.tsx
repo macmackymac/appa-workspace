@@ -9,6 +9,7 @@ import { siteName } from "./links.ts";
 import {
   answeredByBackup,
   duration,
+  fallbackWords,
   runningWords,
   stepInCard,
   stepWords,
@@ -124,7 +125,10 @@ export function Sources({ turn }: { turn: Turn }) {
   if (!answer) return null;
   return (
     <>
-      {answeredByBackup(answer) && (
+      {answer.fallback && (
+        <Note icon={<Repeat size={20} aria-hidden="true" />}>{fallbackWords(turn)}</Note>
+      )}
+      {answeredByBackup(turn) && (
         <Note icon={<Repeat size={20} aria-hidden="true" />}>Answered by Groq, the backup AI.</Note>
       )}
       {answer.sources.length > 0 && (

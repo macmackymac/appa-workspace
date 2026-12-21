@@ -105,6 +105,9 @@ export function readEvent(
   }
 }
 
+const isFallback = (value: unknown): value is NonNullable<Answer["fallback"]> =>
+  isRecord(value) && typeof value.from === "string" && typeof value.reason === "string";
+
 /** A source must be a web address, as the contract says. Any other is left out here, so it can't
  *  be clicked, and can't make the backend refuse the next question. */
 const isSource = (item: unknown): item is Source =>
@@ -123,5 +126,6 @@ function readAnswer(data: unknown): Answer | null {
     model: String(data.model ?? ""),
     used_google: data.used_google === true,
     incomplete: data.incomplete === true,
+    ...(isFallback(data.fallback) ? { fallback: data.fallback } : {}),
   };
 }

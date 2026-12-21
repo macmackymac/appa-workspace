@@ -68,7 +68,9 @@ function WaitingOnLaptop({ turn }: { turn: Turn }) {
   return (
     <>
       {changed && (
-        <Note icon={<Repeat size={20} aria-hidden="true" />}>{changed.label.replace(" is ", ", the backup AI, is ")}.</Note>
+        <Note icon={<Repeat size={20} aria-hidden="true" />}>
+          {changed.picked ? changed.label : changed.label.replace(" is ", ", the backup AI, is ")}.
+        </Note>
       )}
       <p className="quiet">Your answer will appear here. You can follow each step on the right.</p>
     </>
