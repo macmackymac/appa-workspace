@@ -141,7 +141,7 @@ export function checkChat(body: unknown): ChatRequest {
     bad("That time zone doesn't exist.");
   }
   const ai = fields.ai === undefined ? "auto" : text(fields.ai, "The AI choice", 20, 1);
-  if (!["auto", "gemini", "groq", "nemotron", "glm-5.3", "glm-flash"].includes(ai)) bad("That AI choice doesn't exist.");
+  if (!["auto", "gemini", "groq", "nemotron", "glm-5.3", "glm-flash", "openllm"].includes(ai)) bad("That AI choice doesn't exist.");
   return { message, history: items, persona, timezone, ai };
 }
 

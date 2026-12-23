@@ -35,6 +35,7 @@ export const AI_CHOICES = [
   ["auto", "Auto"],
   ["gemini", "Gemini"],
   ["groq", "Groq"],
+  ["openllm", "OpenLLM DeepSeek"],
   ["nemotron", "OpenRouter Nemotron"],
   ["glm-5.3", "OpenRouter glm-5.3"],
   ["glm-flash", "Cloudflare glm-4.7-flash"],

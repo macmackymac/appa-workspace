@@ -408,7 +408,7 @@ test("W10 the backup AI is named above the sources, and a normal answer says nei
   expect(named).toBeLessThan(text.indexOf("Sources"));
 });
 
-test("the AI menu: six choices, the pick is sent, a fallback says why, a reload goes back to Auto", async ({
+test("the AI menu: seven choices, the pick is sent, a fallback says why, a reload goes back to Auto", async ({
   page,
   standIn,
 }) => {
@@ -419,6 +419,7 @@ test("the AI menu: six choices, the pick is sent, a fallback says why, a reload 
     "Auto",
     "Gemini",
     "Groq",
+    "OpenLLM DeepSeek",
     "OpenRouter Nemotron",
     "OpenRouter glm-5.3",
     "Cloudflare glm-4.7-flash",
